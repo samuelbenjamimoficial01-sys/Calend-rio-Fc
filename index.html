@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Relógio Lunar Cósmico - Calendário com Fases da Lua</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        /* FUNDO CÓSMICO COM ESTRELAS ANIMADAS E NEBULOSA */
+        body {
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'Roboto', 'Courier New', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            background: radial-gradient(ellipse at 30% 40%, #0a0f2a, #03050b);
+            overflow-x: hidden;
+        }
+
+        /* Camada de estrelas estáticas */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            opacity: 0;
+            animation: twinkle 3s infinite alternate;
+        }
+        @keyframes twinkle {
+            0% { opacity: 0.2; transform: scale(1);}
+            100% { opacity: 1; transform: scale(1.2);}
+        }
+
+        /* Nebulosa / aurora cósmica sutil */
+        .cosmic-glow {
+            position: fixed;
+            top: -20%;
+            left: -20%;
+            width: 140%;
+            height: 140%;
+            background: radial-gradient(circle at 30% 40%, rgba(80, 60, 180, 0.25), rgba(20, 10, 50, 0) 70%);
+            pointer-events: none;
+            z-index: 0;
+            animation: auroraPulse 12s infinite alternate;
+        }
+        @keyframes auroraPulse {
+            0% { opacity: 0.3; transform: scale(1);}
+            100% { opacity: 0.8; transform: scale(1.05);}
+        }
+
+        /* container principal com leve translucidez e brilho */
+        .app-container {
+            max-width: 600px;
+            width: 100%;
+            background: rgba(8, 12, 28, 0.55);
+            backdrop-filter: blur(12px);
+            border-radius: 3rem;
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(120, 100, 200, 0.2), inset 0 1px 3px rgba(255,255,255,0.1);
+            padding: 1.2rem 1rem 1.8rem 1rem;
+            transition: all 0.2s;
+            position: relative;
+            z-index: 10;
+            border: 1px solid rgba(180, 160, 255, 0.3);
+        }
+
+        /* ----- RELÓGIO DIGITAL (azul + borda vermelha) com brilho cósmico ----- */
+        .clock-section {
+            text-align: center;
+            margin-bottom: 1.2rem;
+            position: relative;
+        }
+        .digital-clock {
+            background: #030617cc;
+            backdrop-filter: blur(12px);
+            font-size: 3.6rem;
+            font-weight: bold;
+            font-family: 'Courier New', 'Fira Mono', monospace;
+            letter-spacing: 5px;
+            color: #3b82f6;
+            text-shadow: 0 0 12px #1e40af, 0 0 20px #0f2b6d;
+            padding: 0.6rem 0.8rem;
+            border: 3px solid #ff3b3b;
+            border-radius: 2rem;
+            display: inline-block;
+            width: auto;
+            min-width: 280px;
+            background: #0b0e1add;
+            box-shadow: 0 6px 0 #5a0000, 0 0 25px rgba(59,130,246,0.3);
+            transition: 0.1s linear;
+        }
+
+        .today-date {
+            color: #e0e4ff;
+            margin-top: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            letter-spacing: 1px;
+            text-shadow: 0 0 4px #000;
+        }
+
+        /* ----- RETÂNGULO DO CALENDÁRIO (com fundo levemente estelar) ----- */
+        .calendar-rectangle {
+            background: rgba(255, 245, 220, 0.92);
+            backdrop-filter: blur(2px);
+            background-image: radial-gradient(circle at 15% 30%, rgba(210, 180, 140, 0.2) 2%, transparent 2.5%);
+            background-size: 22px 22px;
+            border-radius: 28px;
+            padding: 0.8rem 0.5rem 1rem 0.5rem;
+            margin: 0.5rem 0 1.2rem 0;
+            border: 1px solid #ffcf7a;
+            box-shadow: 0 15px 25px -8px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,200,0.8);
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 0 12px 10px 12px;
+            flex-wrap: wrap;
+            border-bottom: 2px dashed #ffb347;
+        }
+        .month-year {
+            font-size: 1.7rem;
+            font-weight: bold;
+            color: #2c3e2f;
+            font-family: 'Segoe UI', system-ui;
+            text-shadow: 0 1px 1px white;
+        }
+        .nav-buttons button {
+            background: #2c2e3a;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            width: 36px;
+            height: 36px;
+            border-radius: 40px;
+            cursor: pointer;
+            margin: 0 3px;
+            transition: 0.1s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        .nav-buttons button:hover {
+            background: #6a5f8c;
+            transform: scale(0.96);
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-weight: bold;
+            margin: 15px 5px 8px 5px;
+            color: #3b2a1f;
+        }
+        .weekdays div {
+            font-size: 0.9rem;
+            background: #ffefcf;
+            border-radius: 30px;
+            padding: 5px 0;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px 3px;
+            margin: 5px 5px 0 5px;
+        }
+        .calendar-day {
+            background: #fff7e8;
+            text-align: center;
+            padding: 10px 4px;
+            border-radius: 28px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: 0.05s linear;
+            cursor: default;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            font-family: monospace;
+        }
+        .calendar-day.sunday {
+            color: #e63946;
+            background: #ffe3e3;
+            font-weight: bold;
+        }
+        .calendar-day.holiday {
+            color: #1e88e5 !important;
+            background: #cde9ff;
+            font-weight: bold;
+        }
+        .calendar-day.today {
+            background: #ffd966;
+            border: 2px solid #ffb347;
+            box-shadow: 0 0 0 2px white, 0 0 12px gold;
+            font-weight: 800;
+        }
+
+        /* ----- FASE DA LUA: quadro com brilho cósmico ----- */
+        .moon-card {
+            background: #191e2ed9;
+            backdrop-filter: blur(8px);
+            border-radius: 38px;
+            padding: 8px 15px;
+            margin: 12px 5px 8px 5px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            border: 1px solid #c9b27c;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.5), 0 0 12px rgba(100, 150, 255, 0.3);
+        }
+        .moon-icon {
+            font-size: 2.7rem;
+            background: #0b0e1a;
+            padding: 8px 12px;
+            border-radius: 60px;
+            min-width: 85px;
+            text-align: center;
+            letter-spacing: 4px;
+            box-shadow: inset 0 0 8px gold, 0 2px 6px black;
+        }
+        .moon-info {
+            flex: 1;
+            color: #f0e6c5;
+        }
+        .moon-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #ffdf99;
+            text-shadow: 0 0 3px #ffaa33;
+        }
+        .moon-desc {
+            font-size: 0.75rem;
+            color: #cbd5ff;
+        }
+
+        /* MENU 3 PONTOS ESTILO CÓSMICO */
+        .menu-points {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 5px;
+        }
+        .three-dots {
+            background: #1f2538cc;
+            backdrop-filter: blur(4px);
+            color: #ffe6b3;
+            font-size: 2rem;
+            font-weight: bold;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.6);
+            border: 1px solid #b9945c;
+        }
+        .three-dots:hover {
+            background: #5f4f8c;
+            transform: scale(0.96);
+            color: white;
+            box-shadow: 0 0 15px #aa88ff;
+        }
+
+        /* MODAL calendário completo (estilo noturno) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            overflow-y: auto;
+        }
+        .modal-content {
+            background: #fef2dfe6;
+            width: 95%;
+            max-width: 1000px;
+            border-radius: 2rem;
+            padding: 1rem;
+            margin: 30px auto;
+            position: relative;
+            border: 2px solid #ffd58c;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px black;
+        }
+        .close-modal {
+            position: sticky;
+            top: 0;
+            background: #aa2e3e;
+            color: white;
+            float: right;
+            font-size: 1.8rem;
+            font-weight: bold;
+            width: 44px;
+            text-align: center;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-bottom: 10px;
+            z-index: 20;
+        }
+        .all-months-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+            margin-top: 20px;
+        }
+        .month-card {
+            background: #fff6e6;
+            border-radius: 28px;
+            padding: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .month-card h3 {
+            text-align: center;
+            background: #e9cf9b;
+            border-radius: 2rem;
+            padding: 6px;
+            margin-bottom: 12px;
+        }
+        .mini-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            font-size: 0.65rem;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+        .mini-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+        }
+        .mini-day {
+            text-align: center;
+            font-size: 0.7rem;
+            padding: 4px 0;
+            border-radius: 20px;
+        }
+        .mini-day.sunday {
+            color: #e63946;
+            font-weight: bold;
+        }
+        .mini-day.holiday {
+            color: #1e88e5;
+            font-weight: bold;
+        }
+        footer {
+            font-size: 0.6rem;
+            text-align: center;
+            margin-top: 12px;
+            color: #cfcdb9;
+            text-shadow: 0 0 2px black;
+        }
+
+        @media (max-width: 480px) {
+            .digital-clock {
+                font-size: 2.4rem;
+                letter-spacing: 2px;
+                min-width: 220px;
+            }
+            .calendar-day {
+                padding: 6px 2px;
+                font-size: 0.8rem;
+            }
+            .month-year {
+                font-size: 1.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- Fundo cósmico com estrelas geradas via JS + camada nebulosa -->
+<div class="cosmic-glow"></div>
+<div id="starsContainer" class="stars"></div>
+
+<div class="app-container">
+    <!-- Menu 3 pontos -->
+    <div class="menu-points">
+        <div class="three-dots" id="menuBtn">⋮</div>
+    </div>
+
+    <!-- Relógio digital -->
+    <div class="clock-section">
+        <div class="digital-clock" id="clockDisplay">00:00:00</div>
+        <div class="today-date" id="fullDate"></div>
+    </div>
+
+    <!-- Calendário principal -->
+    <div class="calendar-rectangle">
+        <div class="calendar-header">
+            <div class="month-year" id="monthYearLabel">--</div>
+            <div class="nav-buttons">
+                <button id="prevMonthBtn">◀</button>
+                <button id="nextMonthBtn">▶</button>
+            </div>
+        </div>
+        <div class="weekdays">
+            <div>DOM</div><div>SEG</div><div>TER</div><div>QUA</div><div>QUI</div><div>SEX</div><div>SÁB</div>
+        </div>
+        <div id="calendarGrid" class="calendar-grid"></div>
+        
+        <!-- Quadro da lua -->
+        <div class="moon-card" id="moonPhaseCard">
+            <div class="moon-icon" id="moonIcon">🌕</div>
+            <div class="moon-info">
+                <div class="moon-name" id="moonName">LUA CHEIA</div>
+                <div class="moon-desc" id="moonDesc">Iluminação 100% · Energia plena</div>
+            </div>
+        </div>
+    </div>
+    <footer>✨ Fundo Cósmico • 🔴 Domingos vermelhos • 🔵 Feriados azuis • 🌙 Lua em tempo real</footer>
+</div>
+
+<!-- MODAL 12 meses -->
+<div id="fullCalendarModal" class="modal">
+    <div class="modal-content">
+        <div class="close-modal" id="closeModalBtn">&times;</div>
+        <h2 style="text-align:center; color:#2c3e2f;">🌌 Calendário Anual Completo</h2>
+        <div id="allMonthsContainer" class="all-months-grid"></div>
+    </div>
+</div>
+
+<script>
+    // --------------------------------------------------------------
+    // 1. FUNDO CÓSMICO: gerar estrelas com brilho variável
+    // --------------------------------------------------------------
+    function createStars() {
+        const starsContainer = document.getElementById('starsContainer');
+        if (!starsContainer) return;
+        starsContainer.innerHTML = '';
+        const starCount = 280;
+        for (let i = 0; i < starCount; i++) {
+            const star = document.createElement('div');
+            star.classList.add('star');
+            const size = Math.random() * 3 + 1;
+            star.style.width = size + 'px';
+            star.style.height = size + 'px';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            const duration = Math.random() * 3 + 1.5;
+            star.style.animationDuration = duration + 's';
+            star.style.animationDelay = Math.random() * 5 + 's';
+            star.style.opacity = Math.random() * 0.7 + 0.2;
+            starsContainer.appendChild(star);
+        }
+        for (let i = 0; i < 40; i++) {
+            const bigStar = document.createElement('div');
+            bigStar.classList.add('star');
+            const size = Math.random() * 2 + 2.5;
+            bigStar.style.width = size + 'px';
+            bigStar.style.height = size + 'px';
+            bigStar.style.left = Math.random() * 100 + '%';
+            bigStar.style.top = Math.random() * 100 + '%';
+            bigStar.style.animationDuration = (Math.random() * 4 + 2) + 's';
+            bigStar.style.backgroundColor = '#ffe9aa';
+            bigStar.style.boxShadow = '0 0 4px gold';
+            starsContainer.appendChild(bigStar);
+        }
+    }
+    createStars();
+
+    // --------------------------------------------------------------
+    // 2. FERIADOS (BR) - LISTA COMPLETA E SEGURA
+    // --------------------------------------------------------------
+    const mesesNomes = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+    
+    function getHolidaysForYear(year) {
+        const holidaysMap = {
+            "01-01": "Confraternização Universal",
+            "04-21": "Tiradentes",
+            "05-01": "Dia do Trabalho",
+            "09-07": "Independência do Brasil",
+            "10-12": "Nossa Sra. Aparecida",
+            "11-02": "Finados",
+            "11-15": "Proclamação da República",
+            "12-25": "Natal"
+        };
+        if (year >= 2024) {
+            holidaysMap["11-20"] = "Dia da Consciência Negra";
+        } else {
+            if(!holidaysMap["11-20"]) holidaysMap["11-20"] = "Consciência Negra";
+        }
+        return holidaysMap;
+    }
+
+    function isHoliday(date) {
+        const year = date.getFullYear();
+        const month = date.getMonth() + 1;
+        const day = date.getDate();
+        const key = `${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const holidays = getHolidaysForYear(year);
+        return holidays.hasOwnProperty(key);
+    }
+
+    function getHolidayName(date) {
+        const year = date.getFullYear();
+        const month = date.getMonth() + 1;
+        const day = date.getDate();
+        const key = `${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const holidays = getHolidaysForYear(year);
+        return holidays[key] || null;
+    }
+
+    // --------------------------------------------------------------
+    // 3. FASES DA LUA (algoritmo preciso)
+    // --------------------------------------------------------------
+    function getMoonPhase(date) {
+        const newMoonRef = new Date(2025, 0, 29, 12, 36, 0).getTime();
+        const cycle = 29.53058867 * 86400000;
+        const diff = date.getTime() - newMoonRef;
+        let phaseIndex = (diff % cycle) / cycle;
+        if (phaseIndex < 0) phaseIndex += 1;
+        if (phaseIndex < 0.03) return { name: "🌑 LUA NOVA", desc: "Início do ciclo lunar", icon: "🌑" };
+        if (phaseIndex < 0.22) return { name: "🌒 CRESCENTE", desc: "Pequena foice à direita", icon: "🌒" };
+        if (phaseIndex < 0.28) return { name: "🌓 QUART. CRESC.", desc: "Metade iluminada", icon: "🌓" };
+        if (phaseIndex < 0.47) return { name: "🌔 GIBOSA CRES.", desc: "Quase cheia", icon: "🌔" };
+        if (phaseIndex < 0.53) return { name: "🌕 LUA CHEIA", desc: "Iluminação total", icon: "🌕" };
+        if (phaseIndex < 0.72) return { name: "🌖 GIBOSA MING.", desc: "Começa a minguar", icon: "🌖" };
+        if (phaseIndex < 0.78) return { name: "🌗 QUART. MING.", desc: "Metade escura", icon: "🌗" };
+        if (phaseIndex < 0.97) return { name: "🌘 MINGUANTE", desc: "Pouca luz visível", icon: "🌘" };
+        return { name: "🌑 LUA NOVA", desc: "Renovação", icon: "🌑" };
+    }
+
+    function updateMoonPhaseDisplay(date) {
+        const phase = getMoonPhase(date);
+        const moonIcon = document.getElementById("moonIcon");
+        const moonName = document.getElementById("moonName");
+        const moonDesc = document.getElementById("moonDesc");
+        if (moonIcon) moonIcon.innerText = phase.icon;
+        if (moonName) moonName.innerHTML = phase.name;
+        if (moonDesc) moonDesc.innerText = phase.desc + " · " + date.toLocaleDateString('pt-BR');
+    }
+
+    // --------------------------------------------------------------
+    // 4. RELÓGIO ATUALIZAÇÃO
+    // --------------------------------------------------------------
+    function updateClock() {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2,'0');
+        const minutes = String(now.getMinutes()).padStart(2,'0');
+        const seconds = String(now.getSeconds()).padStart(2,'0');
+        const clockDisplay = document.getElementById("clockDisplay");
+        const fullDateElem = document.getElementById("fullDate");
+        if (clockDisplay) clockDisplay.innerText = `${hours}:${minutes}:${seconds}`;
+        if (fullDateElem) {
+            const dateStr = now.toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            fullDateElem.innerHTML = dateStr;
+        }
+        return now;
+    }
+
+    // --------------------------------------------------------------
+    // 5. CALENDÁRIO PRINCIPAL - SEM NENHUM "undefined" OU "null"
+    // --------------------------------------------------------------
+    let currentDisplayDate = new Date();
+
+    function renderCalendar(targetDate, containerId = "calendarGrid", isMini = false, yearForMonth = null, monthForMonth = null) {
+        let year, month;
+        if (yearForMonth !== undefined && yearForMonth !== null && monthForMonth !== undefined && monthForMonth !== null) {
+            year = yearForMonth;
+            month = monthForMonth;
+        } else if (targetDate && !isNaN(targetDate.getTime())) {
+            year = targetDate.getFullYear();
+            month = targetDate.getMonth();
+        } else {
+            // Fallback seguro: data atual
+            const now = new Date();
+            year = now.getFullYear();
+            month = now.getMonth();
+        }
+        
+        // Validação extra
+        if (typeof year !== 'number' || typeof month !== 'number' || isNaN(year) || isNaN(month)) {
+            const now = new Date();
+            year = now.getFullYear();
+            month = now.getMonth();
+        }
+        
+        const firstDayOfMonth = new Date(year, month, 1);
+        const startWeekday = firstDayOfMonth.getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = "";
+        
+        // células vazias antes do dia 1
+        for (let i = 0; i < startWeekday; i++) {
+            const emptyDiv = document.createElement("div");
+            emptyDiv.classList.add("calendar-day");
+            emptyDiv.style.background = "transparent";
+            emptyDiv.style.boxShadow = "none";
+            emptyDiv.innerText = "";
+            container.appendChild(emptyDiv);
+        }
+        
+        const today = new Date();
+        const todayY = today.getFullYear(), todayM = today.getMonth(), todayD = today.getDate();
+        
+        for (let d = 1; d <= daysInMonth; d++) {
+            const cellDate = new Date(year, month, d);
+            const weekDay = cellDate.getDay();
+            const isCurrentToday = (year === todayY && month === todayM && d === todayD);
+            const isSunday = (weekDay === 0);
+            const holidayFlag = isHoliday(cellDate);
+            
+            const dayDiv = document.createElement("div");
+            dayDiv.classList.add("calendar-day");
+            if (isSunday) dayDiv.classList.add("sunday");
+            if (holidayFlag) dayDiv.classList.add("holiday");
+            if (isCurrentToday) dayDiv.classList.add("today");
+            
+            dayDiv.innerText = d;
+            if (holidayFlag && !isMini) {
+                const hName = getHolidayName(cellDate);
+                if (hName) dayDiv.title = hName;
+            }
+            if (isSunday && !isMini) dayDiv.title = "Domingo";
+            container.appendChild(dayDiv);
+        }
+        
+        // Atualizar título do mês/ano (NUNCA undefined ou null)
+        if (!isMini && containerId === "calendarGrid") {
+            const monthYearLabel = document.getElementById("monthYearLabel");
+            if (monthYearLabel) {
+                const nomeMes = (month >= 0 && month < 12) ? mesesNomes[month] : "Janeiro";
+                monthYearLabel.innerText = `${nomeMes} ${year}`;
+            }
+        }
+    }
+    
+    function refreshMainCalendar() {
+        if (!currentDisplayDate || isNaN(currentDisplayDate.getTime())) {
+            currentDisplayDate = new Date();
+        }
+        renderCalendar(currentDisplayDate, "calendarGrid", false);
+        const realNow = new Date();
+        updateMoonPhaseDisplay(realNow);
+    }
+    
+    function prevMonth() {
+        let newYear = currentDisplayDate.getFullYear();
+        let newMonth = currentDisplayDate.getMonth() - 1;
+        if (newMonth < 0) {
+            newMonth = 11;
+            newYear--;
+        }
+        currentDisplayDate = new Date(newYear, newMonth, 1);
+        refreshMainCalendar();
+    }
+    
+    function nextMonth() {
+        let newYear = currentDisplayDate.getFullYear();
+        let newMonth = currentDisplayDate.getMonth() + 1;
+        if (newMonth > 11) {
+            newMonth = 0;
+            newYear++;
+        }
+        currentDisplayDate = new Date(newYear, newMonth, 1);
+        refreshMainCalendar();
+    }
+    
+    // --------------------------------------------------------------
+    // 6. CALENDÁRIO COMPLETO 12 MESES (sem erros de exibição)
+    // --------------------------------------------------------------
+    function buildFullYearCalendar(year) {
+        if (!year || isNaN(year)) year = new Date().getFullYear();
+        const container = document.getElementById("allMonthsContainer");
+        if (!container) return;
+        container.innerHTML = "";
+        
+        for (let m = 0; m < 12; m++) {
+            const monthCard = document.createElement("div");
+            monthCard.className = "month-card";
+            const title = document.createElement("h3");
+            title.innerText = `${mesesNomes[m]} / ${year}`;
+            monthCard.appendChild(title);
+            
+            const weekRow = document.createElement("div");
+            weekRow.className = "mini-weekdays";
+            const full = ["DOM","SEG","TER","QUA","QUI","SEX","SAB"];
+            for (let i = 0; i < 7; i++) {
+                const span = document.createElement("span");
+                span.innerText = full[i];
+                span.style.fontSize = "0.6rem";
+                span.style.fontWeight = "bold";
+                weekRow.appendChild(span);
+            }
+            monthCard.appendChild(weekRow);
+            
+            const gridMini = document.createElement("div");
+            gridMini.className = "mini-grid";
+            const firstDay = new Date(year, m, 1);
+            const startWeek = firstDay.getDay();
+            const daysCount = new Date(year, m + 1, 0).getDate();
+            
+            for (let i = 0; i < startWeek; i++) {
+                const blank = document.createElement("div");
+                blank.innerText = "";
+                blank.style.background = "transparent";
+                gridMini.appendChild(blank);
+            }
+            
+            for (let d = 1; d <= daysCount; d++) {
+                const cellDate = new Date(year, m, d);
+                const isSun = (cellDate.getDay() === 0);
+                const isHol = isHoliday(cellDate);
+                const daySpan = document.createElement("div");
+                daySpan.className = "mini-day";
+                if (isSun) daySpan.classList.add("sunday");
+                if (isHol) daySpan.classList.add("holiday");
+                daySpan.innerText = d;
+                if (isHol) {
+                    const hName = getHolidayName(cellDate);
+                    if (hName) daySpan.title = hName;
+                }
+                gridMini.appendChild(daySpan);
+            }
+            monthCard.appendChild(gridMini);
+            container.appendChild(monthCard);
+        }
+    }
+    
+    function openFullCalendar() {
+        const currentYear = new Date().getFullYear();
+        buildFullYearCalendar(currentYear);
+        const modal = document.getElementById("fullCalendarModal");
+        if (modal) modal.style.display = "flex";
+    }
+    
+    // --------------------------------------------------------------
+    // 7. EVENTOS E INICIALIZAÇÃO
+    // --------------------------------------------------------------
+    document.addEventListener("DOMContentLoaded", () => {
+        const prevBtn = document.getElementById("prevMonthBtn");
+        const nextBtn = document.getElementById("nextMonthBtn");
+        const menuBtn = document.getElementById("menuBtn");
+        const closeModalBtn = document.getElementById("closeModalBtn");
+        const modal = document.getElementById("fullCalendarModal");
+        
+        if (prevBtn) prevBtn.addEventListener("click", prevMonth);
+        if (nextBtn) nextBtn.addEventListener("click", nextMonth);
+        if (menuBtn) menuBtn.addEventListener("click", openFullCalendar);
+        if (closeModalBtn) {
+            closeModalBtn.addEventListener("click", () => {
+                if (modal) modal.style.display = "none";
+            });
+        }
+        if (modal) {
+            window.addEventListener("click", (e) => {
+                if (e.target === modal) modal.style.display = "none";
+            });
+        }
+        
+        // Inicialização segura
+        currentDisplayDate = new Date();
+        refreshMainCalendar();
+        startClockAndMoon();
+    });
+    
+    function startClockAndMoon() {
+        updateClock();
+        const now = new Date();
+        updateMoonPhaseDisplay(now);
+        setInterval(() => {
+            updateClock();
+            const now2 = new Date();
+            updateMoonPhaseDisplay(now2);
+        }, 1000);
+    }
+</script>
+</body>
+</html>
